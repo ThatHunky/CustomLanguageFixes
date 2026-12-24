@@ -23,11 +23,10 @@ namespace UkrUtilities
             "getSubstringBeyondHeight", "getIndexOfSubstringBeyondHeight"
         };
 
-        private static Func<bool> _enabled;
+        private static Func<bool> _enabled; // null, поки не пропатчено ВСІ методи
 
         public static void Apply(Harmony harmony, Func<bool> enabled)
         {
-            _enabled = enabled;
             var missing = new List<string>(Targets);
             // шукаємо за назвою і параметром s, а не за повною сигнатурою: її гра вже змінювала
             foreach (var method in AccessTools.GetDeclaredMethods(typeof(SpriteText)))
@@ -42,13 +41,16 @@ namespace UkrUtilities
             }
             if (missing.Count > 0)
                 throw new MissingMethodException(nameof(SpriteText), string.Join(", ", missing));
+            // Вмикаємо аж тепер. Якби частина методів переносила рядок, а частина ні, розміри вікна
+            // не збіглися б із намальованим текстом; краще не переносити зовсім.
+            _enabled = enabled;
         }
 
         private static void Prefix(ref string s, out bool __state)
         {
             __state = false;
             // малювання тексту йде щокадру, тож спершу найдешевша перевірка
-            if (s == null || s.IndexOf(Mark) < 0 || !_enabled() || !PackLanguage.IsUkrainian)
+            if (s == null || s.IndexOf(Mark) < 0 || _enabled?.Invoke() != true || !PackLanguage.IsUkrainian)
                 return;
             // «¶ слово»: пробіл переносимо перед розрив, інакше новий рядок почнеться з відступу
             s = s.Replace("¶ ", " ^").Replace(Mark, '^');

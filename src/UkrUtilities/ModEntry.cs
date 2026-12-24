@@ -28,8 +28,12 @@ namespace UkrUtilities
             // Кожен патч ставиться окремо: якщо апдейт гри зламає один, решта мода працює далі.
             // Умови читаються щоразу, тому перемикачі діють одразу, без перезапуску.
             var harmony = new Harmony(this.ModManifest.UniqueID);
-            NamePatch.Init(names, () => _config.Enabled, () => _config.CustomNamesForAnimals);
-            this.TryApply("names", () => NamePatch.Apply(harmony));
+            this.TryApply("names", () =>
+            {
+                // Init теж тут: він запускає статичні поля NamePatch, а ті впадуть, якщо з гри зникне тип
+                NamePatch.Init(names, () => _config.Enabled, () => _config.CustomNamesForAnimals);
+                NamePatch.Apply(harmony);
+            });
             this.TryApply("animal-defaults", () => NamePatch.ApplyAnimalDefaults(harmony));
             this.TryApply("line-breaks", () => LineBreakPatch.Apply(harmony, () => _config.Enabled && _config.LineBreaks));
 
