@@ -59,6 +59,7 @@ namespace UkrUtilities
         // на старій сторінці, решту після Trim показує на новій. Якщо межа припала на наш розрив:
         // - залишок починається з '^' — нова сторінка мала б порожній перший рядок, тож ставимо пробіли;
         // - '^' стоїть одразу перед залишком — перша літера потрапила б на обидві сторінки, тож додаємо пробіл.
+        // Решту '^' повертаємо як «¶»: залишок можуть ділити ще раз, і Prefix має знову впізнати в ньому розрив.
         private static void BeyondHeightPostfix(string s, ref string __result, bool __state)
         {
             if (!__state || string.IsNullOrEmpty(__result))
@@ -73,6 +74,7 @@ namespace UkrUtilities
                 __result = new string(' ', lead) + __result.Substring(lead);
             else if (before >= 0 && s[before] == '^')
                 __result = " " + __result;
+            __result = __result.Replace('^', Mark);
         }
     }
 }
