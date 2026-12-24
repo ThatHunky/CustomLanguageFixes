@@ -1,8 +1,10 @@
-"""Пакує реліз-zip обох модів.
+"""Пакує реліз-zip модів: усі або лише ті, чия назва починається з аргументу
+(python -X utf8 tools/pack_releases.py UKRUTILITIES).
 
 ТІЛЬКИ python zipfile: PowerShell Compress-Archive пише backslash-шляхи, які
 Android розпаковує у битi файли "Dir\\file" — SMAPI такий мод ігнорує.
 """
+import sys
 import zipfile
 from pathlib import Path
 
@@ -10,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def pack(zip_name: str, folder: str, entries: list[tuple[str, str]]) -> None:
+    if len(sys.argv) > 1 and not zip_name.startswith(sys.argv[1]):
+        return
+    # до відкриття zip: режим "w" одразу обнуляє вже наявний реліз
+    missing = [disk for disk, _ in entries if not (ROOT / disk).is_file()]
+    if missing:
+        sys.exit(f"{zip_name}: спершу збери мод, нема {missing}")
     out = ROOT / "releases" / zip_name
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -34,4 +42,16 @@ pack("CustomLanguageBundleFix-1.2.0.zip", "CustomLanguageBundleFix", [
     ("src/CustomLanguageBundleFix/manifest.json", "manifest.json"),
     ("src/CustomLanguageBundleFix/i18n/default.json", "i18n/default.json"),
     ("src/CustomLanguageBundleFix/i18n/uk.json", "i18n/uk.json"),
+])
+# тека UKRUTILITIES — як у старого мода, щоб нова версія лягла поверх, а не поруч
+pack("UKRUTILITIES-2.0.0.zip", "UKRUTILITIES", [
+    ("src/UkrUtilities/bin/Release/net6.0/UkrUtilities.dll", "UkrUtilities.dll"),
+    ("src/UkrUtilities/manifest.json", "manifest.json"),
+    ("src/UkrUtilities/i18n/default.json", "i18n/default.json"),
+    ("src/UkrUtilities/i18n/uk.json", "i18n/uk.json"),
+    ("src/UkrUtilities/assets/children_male.txt", "assets/children_male.txt"),
+    ("src/UkrUtilities/assets/children_female.txt", "assets/children_female.txt"),
+    ("src/UkrUtilities/assets/animals_male.txt", "assets/animals_male.txt"),
+    ("src/UkrUtilities/assets/animals_female.txt", "assets/animals_female.txt"),
+    ("src/UkrUtilities/assets/animals_neutral.txt", "assets/animals_neutral.txt"),
 ])
