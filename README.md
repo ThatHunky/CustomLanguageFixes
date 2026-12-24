@@ -2,14 +2,15 @@
 
 > **Status: both mods are live on Nexus Mods — [Android](https://www.nexusmods.com/stardewvalley/mods/49539) and [PC](https://www.nexusmods.com/stardewvalley/mods/49543).** Previously known as «Солов'їна Долина» (Solovyina Dolyna) — still the Ukrainian name of the project.
 
-Two SMAPI mods that fix what Stardew Valley breaks for **custom (mod) languages** — any language pack, not just Ukrainian. Everything is gated on «a custom language is active», so vanilla languages are never touched.
+Two SMAPI mods that fix what Stardew Valley breaks for **custom (mod) languages** — any language pack, not just Ukrainian — plus a companion mod for the Ukrainian pack. Everything is gated on «a custom language is active», so vanilla languages are never touched.
 
 | Mod | Platform | What it's for |
 |---|---|---|
 | **Custom Language Fixes (Android)** | Android (SMAPI [fork by NRTnarathip](https://github.com/NRTnarathip/SMAPI-Android-1.6)) | The mobile port forks a lot of UI code and forgets the `mod` language branch — nine fixes (five mobile-only, four shared with PC) |
 | **Custom Language Bundle Fix** | PC (Windows/Linux/macOS) | The four cross-platform fixes: Junimo bundle names, the social-page single status, the «(Recipe)» suffix, and Ukrainian grammar in substituted names |
+| **Ukrainizacija - Utilities** | PC and Android, one build | Companion to Pereclaw's Ukrainian pack: Ukrainian random names and the `¶` line break |
 
-Tested on Stardew Valley **1.6.15.3** (Android build 245, SMAPI 4.3.2) and **1.6.15** (PC).
+The first two are tested on Stardew Valley **1.6.15.3** (Android build 245, SMAPI 4.3.2) and **1.6.15** (PC). Utilities 2.0.0 has not been played in-game yet: its patches were run against the PC game code, and its game references were checked against both builds.
 
 ## Custom Language Fixes (Android)
 
@@ -29,11 +30,24 @@ Tested on Stardew Valley **1.6.15.3** (Android build 245, SMAPI 4.3.2) and **1.6
 
 Four of the fixes above are shared game bugs — **bundle names**, the **social-page single status**, the **«(Recipe)» suffix**, and **Ukrainian grammar in substituted names** — so the PC mod compiles them from `src/Shared/` (`BundlePatch`, `SocialPatch`, `RecipePatch`, `GrammarPatch`). The rest of the Android list is mobile-only: the desktop game handles custom languages correctly in its menus, clock, and font handling.
 
+## Ukrainizacija - Utilities (PC and Android)
+
+A from-scratch rewrite of Pereclaw's utilities mod (same mod ID, so it replaces the old one). Runs only while a language pack with code `uk` is active.
+
+| Feature | How it works |
+|---|---|
+| **Random names** | The game builds random names from Latin syllables. Children now get human names by sex, animals get nicknames by sex, and everything whose sex is unknown (pets, newborn animals, the horse, `%name` in dialogue) gets a neutral nickname. Names already used by another animal are avoided, because the purchase menu rejects them. The lists are plain text files in `assets/`, one name per line |
+| **`¶` line break** | `^` is the game's own line break, but in dialogue strings it separates the male and female variants. Translators write `¶` instead, and the mod turns it into `^` when the text reaches `SpriteText` |
+
+It is built to survive game updates: each patch is applied on its own, so one failing patch doesn't take down the others, and anything the game may rename or make private is looked up by name at runtime and falls back to vanilla behaviour.
+
 ## Installation
 
 **Android:** install the [SMAPI Launcher](https://github.com/NRTnarathip/SMAPI-Android-1.6) and game 1.6.15.1+, unzip `CustomLanguageFixes-2.3.0.zip` from [releases/](releases/) into `StardewValley/Mods/` (next to your language pack), and restart through the launcher. Pick your language from the globe button on the title screen — custom languages are at the bottom of the list.
 
 **PC:** install [SMAPI](https://smapi.io), unzip `CustomLanguageBundleFix-1.2.0.zip` into `Stardew Valley/Mods/`, run the game through SMAPI.
+
+**Ukrainizacija - Utilities (PC and Android):** delete the old `UKRUTILITIES` folder (you can keep its `config.json`), then unzip `UKRUTILITIES-2.0.0.zip` into the same `Mods/` folder. Requires the `Pereclaw.ukrainizacija` pack.
 
 **Optional (Android):** install [Generic Mod Config Menu](https://www.nexusmods.com/stardewvalley/mods/5098) (Android port: NRTnarathip's [StardewValleyMods-Android](https://github.com/NRTnarathip/StardewValleyMods-Android)) to change settings in-game instead of editing `config.json`. The PC mod has no menu — its only setting is an escape hatch nobody needs to touch.
 
@@ -59,6 +73,8 @@ The last six are config-only escape hatches for troubleshooting a mod conflict �
 
 **Custom Language Bundle Fix (PC):** `config.json` only, no in-game menu — `BundleNamesFix`, `SocialSingleFix`, `RecipeSuffix`, and `GrammarFix`, all `true` by default (same meanings as the Android table above).
 
+**Ukrainizacija - Utilities:** `Enabled` (the whole mod), `CustomNamesForAnimals` (when off, only children get Ukrainian names) and `LineBreaks`, all `true` by default and all in GMCM. Changes apply immediately.
+
 ## Building
 
 **Android** needs the *mobile* assemblies — desktop ones won't do, since the mobile UI code is forked. Recent APKs (1.6.15.x) are built with .NET-Android, so the assemblies live inside `lib/<arch>/libassemblies.<arch>.blob.so` (an ELF AssemblyStore), *not* the classic Xamarin `assemblies.blob` that `pyxamstore` reads. Extract them with the bundled script:
@@ -80,6 +96,8 @@ cd src/CustomLanguageFixes && dotnet build -c Release
 cd src/CustomLanguageBundleFix && dotnet build -c Release
 ```
 
+**Ukrainizacija - Utilities** uses the same five DLLs as the PC mod, copied into `src/UkrUtilities/libs/`; build it with `cd src/UkrUtilities && dotnet build -c Release`. The one `net6.0` DLL runs on both platforms.
+
 Both SMAPI DLLs come from the official SMAPI installer (`internal/windows/install.dat` is a zip containing them). Targets: `net9.0` (Android), `net6.0` (PC), Harmony 2.3.3 from the SMAPI runtime.
 
 Package releases with `python -X utf8 tools/pack_releases.py` — **never** with PowerShell `Compress-Archive`, which writes backslash paths that Android unpacks into broken files.
@@ -90,6 +108,7 @@ Package releases with `python -X utf8 tools/pack_releases.py` — **never** with
 src/Shared/                    — code shared by both mods (Bundle, Social, Recipe, Grammar patches + GMCM API interface)
 src/CustomLanguageFixes/       — Android mod (ModEntry + Clock, LangMenu, Font, Justify + the shared patches)
 src/CustomLanguageBundleFix/   — PC mod (shared Bundle/Social/Recipe/Grammar patches)
+src/UkrUtilities/              — Ukrainizacija - Utilities, one build for PC and Android (names + ¶)
 legacy/Mobile24hClockFix/      — the original standalone clock fix, superseded by ClockPatch,
                                  kept as history and as a minimal example
 releases/                      — built zips
@@ -107,6 +126,7 @@ tools/stardew-font-editor.html  — in-browser editor for the game's .fnt fonts;
 
 - **2.3.0** (Android) / **1.2.0** (PC) — Ukrainian grammar fix, ported from DID's Ukrainian Grammar Fix: building, animal and tool names substituted mid-sentence (Robin's upgrades, Clint's finished tools, Marnie's animal buildings) are lowercased, Marnie's hint lines lose stray capitals, and the «not enough money» dialogue gets its missing period. Only for `uk` packs, with a `GrammarFix` escape hatch in `config.json`. The recipe/blueprint suffixes are now lowercase — «(рецепт)», «(креслення)» — as Ukrainian spells words in parentheses
 - **2.2.1** (Android) / **1.1.1** (PC) — justified dialogue now treats `^` as a line break like vanilla, which stops text from getting scrambled in strings that use it, and matches the vanilla line spacing and wrap edge. The layout is cached instead of recalculated every frame, and a failure can no longer draw vanilla text over half-drawn text. The language menu ignores taps on rows scrolled out of its frame. If a language pack goes missing, the emergency fallback to English no longer overwrites your saved language. The recipe suffix comparison is ordinal rather than culture-based (the only change in the PC mod)
+- **Utilities 2.0.0** (PC + Android) — new mod in this repo: a rewrite of Pereclaw's Ukrainizacija - Utilities as a single build
 - **2.2.0** (Android) / **1.1.0** (PC) — social-page single-status fix: single male farmers no longer show the feminine status (a first-party bug, [forum report](https://forums.stardewvalley.net/threads/53790/)). Both the social fix and the «(Recipe)» suffix move to shared code, so the PC mod now does three things (bundles, social, recipe), not one
 - **2.1.0** — the 12-hour clock option now actually works: custom languages used to get 12-hour numbers with no am/pm at all, so the mod now swaps to the English branch and substitutes the pack's own am/pm strings. GMCM menu down to three settings with localized dropdown values; «(Recipe)» suffix is config-only now, since it's part of the translation rather than a preference. Mod renamed from «Custom Language Fixes (Android)» to «Custom Language Fixes»
 - **2.0.1** — GMCM menu trimmed to the four settings worth changing (`Clock` renamed to «Time format»); the language-menu and bundle-fix switches stay in `config.json` only. PC mod (1.0.1) drops its GMCM menu entirely
@@ -134,9 +154,10 @@ Card: `4874 1000 3082 2038`
 
 ## Credits
 
-- **Pereclaw** — the `Pereclaw.ukrainizacija` Ukrainian translation, with a perfectly written `content.json` (the bug was in the game, not the pack)
+- **Pereclaw** — the `Pereclaw.ukrainizacija` Ukrainian translation, with a perfectly written `content.json` (the bug was in the game, not the pack), and the original Utilities mod with its name lists
 - **DID** — the original desktop RecipeUkrainizacija and Ukrainian Grammar Fix, and all the mobile testing
 - **NRTnarathip** — SMAPI for Android, ImproveGame, and the GMCM port; the clock fix arguably belongs there (see `docs/ImproveGame-PR-description.md`)
+- **aedenthorn** — [Real Names and Dialogue New Line](https://github.com/aedenthorn/StardewValleyMods), the mods the original Utilities was based on (ideas only, no code reused)
 - **spacechase0** — Generic Mod Config Menu
 
 ---
@@ -147,6 +168,7 @@ Card: `4874 1000 3082 2038`
 
 - **Custom Language Fixes (Android)** — дев'ять фіксів: 24-годинний годинник на HUD, мод-мови у вбудованому меню вибору мов, пам'ять вибору мови, зум шрифта пака, рівний правий край у діалогах (суто мобільні), а також спільні з ПК — назви клунків Джунімо, статус «самотній» за статтю на слоті фермера, суфікс «(рецепт)/(креслення)» і граматика української: назви будівель, тварин та інструментів посеред речення з малої літери.
 - **Custom Language Bundle Fix (ПК)** — чотири спільні фікси: назви клунків, статус «самотній» на слоті фермера, суфікс рецептів і граматика. Решта з Android-списку — суто мобільна.
+- **Ukrainizacija - Utilities (ПК і Android, одна збірка)** — супутник українського пака Pereclaw: українські випадкові імена (дітям — людські, тваринам — клички за статтю) і перенос рядка символом `¶`. Списки імен — звичайні текстові файли в `assets/`. Замінює старий UKRUTILITIES: видали стару теку й розпакуй `UKRUTILITIES-2.0.0.zip` у `Mods/`. У самій грі ще не перевірено.
 
 **Статус:** обидва моди опубліковано на Nexus Mods — [Android](https://www.nexusmods.com/stardewvalley/mods/49539) і [ПК](https://www.nexusmods.com/stardewvalley/mods/49543).
 

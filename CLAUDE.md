@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Two SMAPI mods for Stardew Valley that fix what the game breaks for **custom (mod) languages** — any language pack, not just Ukrainian. See [README.md](README.md) for the user-facing feature list, install steps, and version history. This file covers what you need to *work on* the code.
+Two SMAPI mods for Stardew Valley that fix what the game breaks for **custom (mod) languages** — any language pack, not just Ukrainian — plus `src/UkrUtilities/`, a single-build companion to Pereclaw's Ukrainian pack. See [README.md](README.md) for the user-facing feature list, install steps, and version history. This file covers what you need to *work on* the code.
 
 ## Build, package, verify
 
@@ -15,8 +15,12 @@ cd src/CustomLanguageFixes && dotnet build -c Release
 # PC mod (net6.0)
 cd src/CustomLanguageBundleFix && dotnet build -c Release
 
-# Package both release zips (run from repo root)
+# Ukrainizacija - Utilities (net6.0, one DLL for PC and Android)
+cd src/UkrUtilities && dotnet build -c Release
+
+# Package all release zips (run from repo root); add a name prefix to pack just one
 python -X utf8 tools/pack_releases.py
+python -X utf8 tools/pack_releases.py UKRUTILITIES
 ```
 
 **Builds fail without the gitignored `libs/` folder.** Each project references game + SMAPI DLLs by `HintPath` into its own `src/<Mod>/libs/`. These are ConcernedApe's copyright and never committed. Critically, the **Android mod needs the *mobile* assemblies** (1.6.15.x ships them in a .NET-Android AssemblyStore `.so`, extracted with `tools/extract_mobile_assemblies.py` — see README "Building"), not desktop ones, because the mobile UI is a separate fork. The PC mod uses the desktop `Stardew Valley.dll` (note the space in the filename). NuGet handles Harmony 2.3.3 and MonoGame at compile time (`ExcludeAssets="runtime"` — the actual runtime copies come from SMAPI).
@@ -32,6 +36,12 @@ python -X utf8 tools/pack_releases.py
 **Why two mods / the Android-vs-PC asymmetry.** The mobile port forks a lot of UI code and forgets the `mod` branch; the desktop game handles custom languages correctly *except* for four shared game bugs (bundle names, the social-page single status, the recipe suffix, Ukrainian grammar in substituted names). So:
 - **`src/CustomLanguageFixes/` (Android)** = four mobile-only patch classes (`ClockPatch`, `LangMenuPatch`, `FontPatch`, `JustifyPatch`) + the four shared patches.
 - **`src/CustomLanguageBundleFix/` (PC)** = the four shared patches only (`BundlePatch`, `SocialPatch`, `RecipePatch`, `GrammarPatch`).
+
+**`src/UkrUtilities/` (Ukrainizacija - Utilities, `Pereclaw.ukrutilities`)** is one `net6.0` DLL for both platforms: Android SMAPI rewrites the `Stardew Valley` reference to `StardewValley`. It links only `IGenericModConfigMenuApi.cs` from `Shared`. Rules that keep the single build working:
+- Reference a game member directly only if it is public with the same signature in **both** the PC and the mobile assembly. SMAPI rejects the whole mod over one missing member, so `try/catch` doesn't help. Look everything else up by name with `AccessTools` and treat `null` as «feature simplified» (example: `PurchaseAnimalsMenu.animalBeingPurchased` is public on PC, private on Android).
+- Each patch goes through `ModEntry.TryApply`, so one failing patch leaves the others working. No `PatchAll`.
+- `FarmAnimal.Gender` is always `Undefined` in 1.6; use `isMale()`. The default name is set inside the constructor, hence the constructor postfix.
+- `LineBreakPatch` swaps `¶` for `^` without changing the string length (the typewriter and paging use indexes) and runs at `Priority.First`, so `JustifyPatch` sees the `^`.
 
 **`ModEntry.Entry` is the wiring hub** (Android version). It reads config, applies each patch's `Apply(harmony)`, and subscribes three SMAPI events that carry the cross-cutting language logic:
 - `GameLaunched` → register the GMCM menu if that mod is present.
@@ -54,7 +64,7 @@ Mobile-only patches live in the Android project: `ClockPatch` (in `ModEntry.cs`)
 
 ## Bumping a release version
 
-Version strings live in **three** places and must move together: `src/CustomLanguageFixes/manifest.json`, `src/CustomLanguageBundleFix/manifest.json`, and the zip names + `net9.0`/`net6.0` output paths hardcoded in `tools/pack_releases.py`.
+Version strings live in **four** places and must move together: `src/CustomLanguageFixes/manifest.json`, `src/CustomLanguageBundleFix/manifest.json`, `src/UkrUtilities/manifest.json` (versioned on its own), and the zip names + `net9.0`/`net6.0` output paths hardcoded in `tools/pack_releases.py`.
 
 ## Git workflow
 
