@@ -4,20 +4,23 @@ using System.Reflection;
 using HarmonyLib;
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Events;
+using StardewValley.GameData.FarmAnimals;
 using StardewValley.Menus;
 
 namespace UkrUtilities
 {
     // Dialogue.randomName для мод-мови складає ім'я з латинських складів. Даємо ім'я зі списків:
-    // дітям — людські за статтю, тваринам — клички за статтю, решті (улюбленці, новонароджені
-    // тварини, кінь, %name) — нейтральні.
+    // дітям — людські за статтю, тваринам — клички за статтю, решті (улюбленці, поросята, кінь,
+    // %name) — нейтральні.
     //
-    // Усе, що гра може перейменувати чи закрити, беремо рефлексією за назвою. Пряме посилання не
-    // можна: якщо член зникне, SMAPI забракує ВЕСЬ мод ще до запуску, а animalBeingPurchased на ПК
-    // public, але на Android private. Чого не знайшли — та гілка тихо спрощується.
+    // Напряму звертаємось лише до того, що public і однакове на ПК та Android. Інакше SMAPI
+    // забракує ВЕСЬ мод ще до запуску: animalBeingPurchased на ПК public, а на Android private.
+    // Ненадійне беремо рефлексією за назвою; чого не знайшли — та гілка тихо спрощується.
     internal static class NamePatch
     {
         private static readonly FieldInfo FarmEventF = AccessTools.Field(typeof(Game1), "farmEvent");
+        private static readonly FieldInfo BirthHouseF = AccessTools.Field(typeof(QuestionEvent), "animalHouse");
         private static readonly FieldInfo TitleF = AccessTools.Field(typeof(NamingMenu), "title");
         private static readonly FieldInfo PurchasedAnimalF = AccessTools.Field(typeof(PurchaseAnimalsMenu), "animalBeingPurchased");
         private static readonly MethodInfo IsMaleM = AccessTools.Method(typeof(FarmAnimal), "isMale", Type.EmptyTypes);
@@ -94,8 +97,54 @@ namespace UkrUtilities
                 return _names.PickChild(boy);
             if (!_animals())
                 return null;
-            object animal = menu is PurchaseAnimalsMenu ? PurchasedAnimalF?.GetValue(menu) : null;
-            return _names.PickAnimal(IsMale(animal), IsTaken);
+            bool? male = menu switch
+            {
+                PurchaseAnimalsMenu => IsMale(PurchasedAnimalF?.GetValue(menu)),
+                // перше ім'я NamingMenu просить ще у своєму конструкторі, коли активного меню нема
+                null or NamingMenu => NewbornIsMale(),
+                _ => null
+            };
+            return _names.PickAnimal(male, IsTaken);
+        }
+
+        // Вікно імені відкривається до того, як гра створить тварину, але вид уже відомий: у хліві
+        // він той самий, що в матері, а в інкубаторі його видно з яйця. Майже всі види одностатеві.
+        // null — ніхто не народжується або вид буває обох статей (поросята): там стать залежить від
+        // ID, який гра видасть уже після вибору імені. Тому й питаємо дані виду, а не isMale() матері.
+        private static bool? NewbornIsMale()
+        {
+            try
+            {
+                // Обидва вікна ведуть в AnimalHouse.addNewHatchedAnimal, а той спершу шукає готове яйце.
+                // Тож якщо в хліві матері воно є, це ім'я дістанеться йому, а малому — з наступного вікна.
+                var data = FarmEventF?.GetValue(null) is QuestionEvent { animal: { } mother } birth
+                    ? HatchingAnimalData(BirthHouseF?.GetValue(birth) as AnimalHouse) ?? mother.GetAnimalData()
+                    : Game1.CurrentEvent != null ? HatchingAnimalData(Game1.currentLocation as AnimalHouse) : null;
+                return data?.Gender switch
+                {
+                    FarmAnimalGender.Male => true,
+                    FarmAnimalGender.Female => false,
+                    _ => null
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Перше готове яйце в інкубаторі: саме його візьме гра
+        private static FarmAnimalData HatchingAnimalData(AnimalHouse house)
+        {
+            if (house == null)
+                return null;
+            foreach (var machine in house.objects.Values)
+            {
+                if (machine.bigCraftable.Value && machine.heldObject.Value != null && machine.MinutesUntilReady <= 0
+                    && machine.GetMachineData()?.IsIncubator == true)
+                    return FarmAnimal.GetAnimalDataFromEgg(machine.heldObject.Value, house);
+            }
+            return null;
         }
 
         // null — меню називає не дитину. Дитину видає подія народження (вона активна, поки відкрите

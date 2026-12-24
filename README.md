@@ -36,7 +36,7 @@ A from-scratch rewrite of Pereclaw's utilities mod (same mod ID, so it replaces 
 
 | Feature | How it works |
 |---|---|
-| **Random names** | The game builds random names from Latin syllables. Children now get human names by sex, animals get nicknames by sex, and everything whose sex is unknown (pets, newborn animals, the horse, `%name` in dialogue) gets a neutral nickname. Names already used by another animal are avoided, because the purchase menu rejects them. The lists are plain text files in `assets/`, one name per line |
+| **Random names** | The game builds random names from Latin syllables. Children now get human names by sex, animals (bought, hatched or born in the barn) get nicknames by sex, and everything whose sex is unknown (pets, piglets, the horse, `%name` in dialogue) gets a neutral nickname. Names already used by another animal are avoided, because the purchase menu rejects them. The lists are plain text files in `assets/`, one name per line |
 | **`¶` line break** | `^` is the game's own line break, but in dialogue strings it separates the male and female variants. Translators write `¶` instead, and the mod turns it into `^` when the text reaches `SpriteText` |
 
 It is built to survive game updates: each patch is applied on its own, so one failing patch doesn't take down the others, and anything the game may rename or make private is looked up by name at runtime and falls back to vanilla behaviour.
