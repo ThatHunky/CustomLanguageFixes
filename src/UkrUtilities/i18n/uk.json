@@ -1,0 +1,15 @@
+{
+  "log.names-missing": "Списку імен нема або він порожній: assets/{{file}}",
+  "log.patch-failed": "Не вдалося ввімкнути «{{feature}}», решта мода працює: {{error}}",
+
+  "feature.names": "випадкові імена",
+  "feature.animal-defaults": "стартові клички тварин за статтю",
+  "feature.line-breaks": "перенос рядка через ¶",
+
+  "config.enabled.name": "Мод увімкнено",
+  "config.enabled.desc": "Вмикає або вимикає всі функції мода.",
+  "config.animals.name": "Українські імена для тварин",
+  "config.animals.desc": "Випадкові імена тварин і улюбленців, а також у діалогах. Якщо вимкнути, українські імена матимуть лише діти.",
+  "config.line-breaks.name": "Перенос рядка через ¶",
+  "config.line-breaks.desc": "Символ ¶ у перекладі починає новий рядок."
+}

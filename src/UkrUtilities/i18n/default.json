@@ -1,0 +1,15 @@
+{
+  "log.names-missing": "Name list is missing or empty: assets/{{file}}",
+  "log.patch-failed": "Couldn't enable \"{{feature}}\", the rest of the mod keeps working: {{error}}",
+
+  "feature.names": "random names",
+  "feature.animal-defaults": "default animal names by sex",
+  "feature.line-breaks": "line breaks with ¶",
+
+  "config.enabled.name": "Mod enabled",
+  "config.enabled.desc": "Turns all of the mod's features on or off.",
+  "config.animals.name": "Ukrainian names for animals",
+  "config.animals.desc": "Random names for animals and pets, and in dialogue. When off, only children get Ukrainian names.",
+  "config.line-breaks.name": "Line breaks with ¶",
+  "config.line-breaks.desc": "The ¶ character in the translation starts a new line."
+}

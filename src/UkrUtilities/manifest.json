@@ -1,0 +1,17 @@
+{
+  "Name": "Ukrainizacija - Utilities",
+  "Author": "Pereclaw",
+  "Version": "2.0.0",
+  "Description": "Utilities for Ukrainizacija by Pereclaw: Ukrainian random names for children and animals, and the ¶ line break in game text. One build for PC and Android.",
+  "UniqueID": "Pereclaw.ukrutilities",
+  "EntryDll": "UkrUtilities.dll",
+  "MinimumApiVersion": "4.1.10",
+  "MinimumGameVersion": "1.6.4",
+  "UpdateKeys": ["Nexus:8427"],
+  "Dependencies": [
+    {
+      "UniqueID": "Pereclaw.ukrainizacija",
+      "IsRequired": true
+    }
+  ]
+}
