@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+packed: list[str] = []
 
 
 def pack(zip_name: str, folder: str, entries: list[tuple[str, str]]) -> None:
@@ -26,6 +27,7 @@ def pack(zip_name: str, folder: str, entries: list[tuple[str, str]]) -> None:
     with zipfile.ZipFile(out) as z:
         names = z.namelist()
         assert all("\\" not in n for n in names), f"backslash у шляхах: {names}"
+        packed.append(out.name)
         print(f"packed: {out.name}")
         for n in names:
             print("   ", n)
@@ -55,3 +57,6 @@ pack("UKRUTILITIES-2.0.0.zip", "UKRUTILITIES", [
     ("src/UkrUtilities/assets/animals_female.txt", "assets/animals_female.txt"),
     ("src/UkrUtilities/assets/animals_neutral.txt", "assets/animals_neutral.txt"),
 ])
+
+if not packed:
+    sys.exit(f"Нічого не спаковано: нема мода з назвою на «{sys.argv[1]}» (регістр важливий)")
